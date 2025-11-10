@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ASR Russian Lecture Processor</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap">
+  <style>
+    :root {
+      --primary: #4361ee;
+      --primary-hover: #3a56e4;
+      --success: #06d6a0;
+      --error: #ef476f;
+      --warning: #ffd166;
+      --bg: #ffffff;
+      --card-bg: #f8f9fa;
+      --text: #212529;
+      --text-secondary: #6c757d;
+      --border: #e9ecef;
+      --shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      --radius: 12px;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #f5f7ff 0%, #ebedff 100%);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 20px;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 32px;
+      padding-top: 20px;
+    }
+
+    h1 {
+      font-size: 2.2rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: #2d3748;
+    }
+
+    .subtitle {
+      color: var(--text-secondary);
+      font-size: 1.1rem;
+      font-weight: 400;
+    }
+
+    .card {
+      background: var(--bg);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 32px;
+      margin-bottom: 24px;
+    }
+
+    .upload-area {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 32px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      margin-bottom: 24px;
+    }
+
+    .upload-area:hover {
+      border-color: var(--primary);
+      background-color: rgba(67, 97, 238, 0.03);
+    }
+
+    .upload-icon {
+      font-size: 2.5rem;
+      margin-bottom: 16px;
+      color: var(--primary);
+    }
+
+    .upload-text {
+      font-size: 1.1rem;
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+    }
+
+    .file-input {
+      display: none;
+    }
+
+    .file-name-display {
+      margin-top: 12px;
+      font-size: 0.95rem;
+      color: var(--primary);
+      font-weight: 500;
+      min-height: 1.5em;
+      word-break: break-all;
+    }
+
+    .btn {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 12px 28px;
+      font-size: 1rem;
+      font-weight: 500;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px; /* Добавлен отступ снизу для кнопок */
+    }
+
+    .btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-success {
+      background: var(--success);
+    }
+
+    .btn-success:hover {
+      background: #05c193;
+    }
+
+    .btn-warning {
+      background: var(--warning);
+      color: #000;
+    }
+
+    .btn-warning:hover {
+      background: #ffc952;
+    }
+
+    .progress-container {
+      display: none;
+      margin-top: 24px;
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      font-weight: 500;
+    }
+
+    .progress-bar {
+      height: 12px;
+      background: #e9ecef;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 6px;
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    .result-container {
+      display: none;
+      margin-top: 24px;
+    }
+
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .result-title {
+      font-size: 1.4rem;
+      font-weight: 600;
+      color: #2d3748;
+    }
+
+    .result-textarea {
+      width: 100%;
+      min-height: 200px;
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: 'Inter', monospace;
+      font-size: 1rem;
+      line-height: 1.6;
+      resize: vertical;
+      background: var(--bg);
+    }
+
+    .download-buttons {
+      display: none;
+      gap: 16px;
+      margin-top: 24px;
+      flex-wrap: wrap;
+    }
+
+    .error-message {
+      background: #fff5f5;
+      border: 1px solid #fed7d7;
+      color: var(--error);
+      padding: 16px;
+      border-radius: 8px;
+      margin-top: 16px;
+    }
+
+    .file-info {
+      margin-top: 12px;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    .slides-info {
+      background: #f8f9fa;
+      border: 1px solid #e9ecef;
+      border-radius: 8px;
+      padding: 16px;
+      margin-top: 16px;
+    }
+
+    .slides-count {
+      font-weight: 600;
+      color: var(--primary);
+    }
+
+    .status-info {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .processing-steps {
+      margin-top: 16px;
+    }
+
+    .step {
+      display: flex;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.9rem;
+    }
+
+    .step-icon {
+      margin-right: 8px;
+      font-size: 1.2rem;
+    }
+
+    .step-completed {
+      color: var(--success);
+    }
+
+    .step-processing {
+      color: var(--primary);
+    }
+
+    .step-pending {
+      color: var(--text-secondary);
+    }
+
+    @media (max-width: 600px) {
+      .card {
+        padding: 24px;
+      }
+
+      h1 {
+        font-size: 1.8rem;
+      }
+
+      .btn {
+        width: 100%;
+        justify-content: center;
+      }
+
+      .download-buttons {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Обработчик лекций</h1>
+      <p class="subtitle">Автоматическая транскрибация и структурирование лекций из Scalelite</p>
+    </header>
+
+    <main class="card">
+      <div class="upload-area" id="dropZone">
+        <div class="upload-icon">📦</div>
+        <p class="upload-text">Перетащите ZIP архив лекции или нажмите для выбора</p>
+        <p class="file-info">Поддерживаются архивы лекций из Scalelite (.zip)</p>
+        <div id="fileNameDisplay" class="file-name-display"></div>
+        <input type="file" id="lectureFile" accept=".zip" class="file-input">
+        <button class="btn" id="selectFileBtn">
+          <span>Выбрать архив</span>
+        </button>
+      </div>
+
+      <button class="btn" id="processBtn" onclick="processLecture()" disabled>
+        🚀 Обработать лекцию
+      </button>
+
+      <div class="progress-container" id="progress">
+        <div class="progress-header">
+          <span>Обработка лекции...</span>
+          <span id="progress-percent">0%</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <div class="processing-steps" id="processingSteps">
+          <div class="step">
+            <span class="step-icon" id="step1">⏳</span>
+            <span id="step1-text">Извлечение лекции...</span>
+          </div>
+          <div class="step">
+            <span class="step-icon" id="step2">⏳</span>
+            <span id="step2-text">Поиск аудио файла...</span>
+          </div>
+          <div class="step">
+            <span class="step-icon" id="step3">⏳</span>
+            <span id="step3-text">Анализ слайдов...</span>
+          </div>
+          <div class="step">
+            <span class="step-icon" id="step4">⏳</span>
+            <span id="step4-text">Транскрибация аудио...</span>
+          </div>
+        </div>
+
+        <div class="slides-info" id="slidesInfo" style="display: none;">
+          <div class="status-info">
+            <span>Найдено слайдов:</span>
+            <span class="slides-count" id="slidesCount">0</span>
+          </div>
+          <div class="status-info">
+            <span>Длина транскрибации:</span>
+            <span id="transcriptionLength">0 символов</span>
+          </div>
+        </div>
+
+        <p id="progress-text" style="margin-top: 12px; color: var(--text-secondary);">
+          Это может занять 5–15 минут в зависимости от длительности лекции
+        </p>
+      </div>
+
+      <div class="result-container" id="resultContainer">
+        <div class="result-header">
+          <h2 class="result-title">Результат транскрибации</h2>
+        </div>
+        <textarea class="result-textarea" id="resultText" readonly></textarea>
+      </div>
+
+      <div class="result-container" id="postprocessedContainer" style="display: none;">
+        <div class="result-header">
+          <h2 class="result-title">Постобработанный текст (Ollama)</h2>
+        </div>
+        <textarea class="result-textarea" id="postprocessedText" readonly></textarea>
+      </div>
+
+      <!-- --- ДВЕ КНОПКИ ДЛЯ ПОСТОБРАБОТКИ --- -->
+      <div id="postprocessButtons" style="display: none; margin-top: 16px; flex-wrap: wrap; gap: 16px;">
+        <button class="btn btn-warning" id="structureBtn" onclick="structureText()">
+          🛠️ Предварительная обработка (Структура)
+        </button>
+        <button class="btn btn-warning" id="refineBtn" onclick="refineText()" disabled>
+          ✨ Финальная обработка (Стиль)
+        </button>
+      </div>
+      <!-- --- КОНЕЦ КНОПОК --- -->
+
+      <div class="error-message" id="errorMessage" style="display: none;"></div>
+
+      <div class="download-buttons" id="download-buttons">
+        <button class="btn" onclick="downloadStructuredDocx()">
+          📑 Скачать структурированный DOCX
+        </button>
+        <button class="btn btn-success" onclick="downloadRawData()">
+          📊 Скачать сырые данные (JSON)
+        </button>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    let currentTaskId = null;
+    let statusInterval = null;
+    const lectureFileInput = document.getElementById('lectureFile');
+    const selectFileBtn = document.getElementById('selectFileBtn');
+    const processBtn = document.getElementById('processBtn');
+    const dropZone = document.getElementById('dropZone');
+
+    // Обработчики выбора файла
+    selectFileBtn.addEventListener('click', () => lectureFileInput.click());
+    lectureFileInput.addEventListener('change', handleFileSelect);
+
+    // Drag & Drop
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.style.borderColor = '#4361ee';
+      dropZone.style.backgroundColor = 'rgba(67, 97, 238, 0.1)';
+    });
+
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.style.borderColor = '#e9ecef';
+      dropZone.style.backgroundColor = '';
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.style.borderColor = '#e9ecef';
+      dropZone.style.backgroundColor = '';
+      if (e.dataTransfer.files.length) {
+        lectureFileInput.files = e.dataTransfer.files;
+        handleFileSelect();
+      } else {
+        document.getElementById('fileNameDisplay').textContent = '';
+      }
+    });
+
+    function handleFileSelect() {
+      const file = lectureFileInput.files[0];
+      const fileNameDisplay = document.getElementById('fileNameDisplay');
+
+      if (file) {
+        if (!file.name.toLowerCase().endsWith('.zip')) {
+          showError('Поддерживаются только ZIP архивы лекций');
+          processBtn.disabled = true;
+          fileNameDisplay.textContent = '❌ Неверный формат';
+          return;
+        }
+        // Отображаем имя файла
+        fileNameDisplay.textContent = `Выбран: ${file.name}`;
+        processBtn.disabled = false;
+        hideError();
+      } else {
+        // Файл не выбран (например, пользователь нажал "Отмена")
+        fileNameDisplay.textContent = '';
+        processBtn.disabled = true;
+      }
+    }
+
+    function showError(message) {
+      const errorEl = document.getElementById('errorMessage');
+      errorEl.textContent = message;
+      errorEl.style.display = 'block';
+    }
+
+    function hideError() {
+      document.getElementById('errorMessage').style.display = 'none';
+    }
+
+    function updateStep(stepNumber, status) {
+      const stepIcon = document.getElementById(`step${stepNumber}`);
+      const stepText = document.getElementById(`step${stepNumber}-text`);
+
+      switch(status) {
+        case 'completed':
+          stepIcon.textContent = '✅';
+          stepIcon.className = 'step-icon step-completed';
+          break;
+        case 'processing':
+          stepIcon.textContent = '⏳';
+          stepIcon.className = 'step-icon step-processing';
+          break;
+        case 'pending':
+          stepIcon.textContent = '⏳';
+          stepIcon.className = 'step-icon step-pending';
+          break;
+      }
+    }
+
+    async function processLecture() {
+      const file = lectureFileInput.files[0];
+      if (!file) {
+        showError('Пожалуйста, выберите ZIP архив лекции');
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append('file', file);
+
+      // Скрыть предыдущие результаты
+      document.getElementById('resultContainer').style.display = 'none';
+      document.getElementById('postprocessedContainer').style.display = 'none';
+      document.getElementById('download-buttons').style.display = 'none';
+      document.getElementById('postprocessButtons').style.display = 'none'; // Изменено: теперь ID postprocessButtons
+      document.getElementById('slidesInfo').style.display = 'none';
+      hideError();
+
+      // Сбросить шаги
+      for (let i = 1; i <= 4; i++) {
+        updateStep(i, 'pending');
+      }
+
+      // Показать прогресс
+      document.getElementById('progress').style.display = 'block';
+      document.getElementById('progressFill').style.width = '0%';
+      document.getElementById('progress-percent').textContent = '0%';
+
+      try {
+        const res = await fetch('http://localhost:8000/process-lecture/start', {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Ошибка запуска обработки");
+
+        currentTaskId = data.task_id;
+        pollStatus();
+      } catch (err) {
+        showError('Ошибка подключения: ' + err.message);
+        document.getElementById('progress').style.display = 'none';
+      }
+    }
+
+    function pollStatus() {
+      clearInterval(statusInterval);
+      statusInterval = setInterval(async () => {
+        try {
+          const res = await fetch(`http://localhost:8000/process-lecture/status/${currentTaskId}`);
+          const task = await res.json();
+
+          // Обновляем прогресс на основе статуса
+          updateProgress(task);
+
+          if (task.status === "completed") {
+            clearInterval(statusInterval);
+            document.getElementById('progress').style.display = 'none';
+
+            // Получаем полные данные
+            const fullRes = await fetch(`http://localhost:8000/process-lecture/raw/${currentTaskId}`);
+            const fullData = await fullRes.json();
+
+            document.getElementById('resultText').textContent = fullData.transcription;
+            document.getElementById('resultContainer').style.display = 'block';
+            document.getElementById('download-buttons').style.display = 'flex';
+            document.getElementById('postprocessButtons').style.display = 'flex'; // Изменено: теперь ID postprocessButtons
+
+          } else if (task.status === "error") {
+            clearInterval(statusInterval);
+            document.getElementById('progress').style.display = 'none';
+            showError('Ошибка обработки: ' + task.error);
+          }
+        } catch (err) {
+          console.error("Ошибка опроса:", err);
+        }
+      }, 3000); // Опрашиваем каждые 3 секунды
+    }
+
+    function updateProgress(task) {
+        // Обновляем шаги на основе прогресса
+        const progress = task.progress;
+
+        if (progress.includes("Извлечение лекции")) {
+            updateStep(1, 'processing');
+        } else if (progress.includes("Поиск аудио файла")) {
+            updateStep(1, 'completed');
+            updateStep(2, 'processing');
+        } else if (progress.includes("Анализ слайдов")) {
+            updateStep(2, 'completed');
+            updateStep(3, 'processing');
+        } else if (progress.includes("Транскрибация аудио")) {
+            updateStep(3, 'completed');
+            updateStep(4, 'processing');
+
+            // Показываем информацию о слайдах
+            if (task.slides_count > 0) {
+                document.getElementById('slidesInfo').style.display = 'block';
+                document.getElementById('slidesCount').textContent = task.slides_count;
+            }
+
+            // --- ДОБАВЛЕНО: Парсим прогресс транскрибации из строки ---
+            // Если прогресс содержит "Транскрибация: X/Y", то вычисляем процент
+            const match = progress.match(/Транскрибация:\s*(\d+)\/(\d+)/);
+            if (match) {
+                const currentChunk = parseInt(match[1]);
+                const totalChunks = parseInt(match[2]);
+                if (totalChunks > 0) {
+                    let percent = 60 + Math.floor((currentChunk / totalChunks) * 40); // 60% - начало транскрибации, 100% - завершение
+                    percent = Math.min(100, percent);
+
+                    document.getElementById('progressFill').style.width = percent + '%';
+                    document.getElementById('progress-percent').textContent = Math.round(percent) + '%';
+
+                    // Также обновляем текст прогресса
+                    document.getElementById('progress-text').textContent = `Транскрибация: ${currentChunk}/${totalChunks}`;
+                }
+            }
+        } else if (progress.includes("Завершено")) {
+            updateStep(4, 'completed');
+            document.getElementById('progressFill').style.width = '100%';
+            document.getElementById('progress-percent').textContent = '100%';
+
+            if (task.transcription_length) {
+                document.getElementById('transcriptionLength').textContent = task.transcription_length + ' символов';
+            }
+        }
+
+        // Простая эвристика для прогресс-бара (для случаев, когда строка не совпадает)
+        let percent = 0;
+        if (progress.includes("Извлечение лекции")) percent = 10;
+        else if (progress.includes("Поиск аудио файла")) percent = 25;
+        else if (progress.includes("Анализ слайдов")) percent = 40;
+        else if (progress.includes("Транскрибация аудио")) percent = 60;
+        else if (task.transcription_length) percent = 80 + Math.min(20, (task.transcription_length / 10000));
+
+        // Убедимся, что если мы уже в режиме транскрибации, то используем точный процент
+        const isTranscribing = progress.includes("Транскрибация:");
+        if (!isTranscribing) {
+            document.getElementById('progressFill').style.width = percent + '%';
+            document.getElementById('progress-percent').textContent = Math.round(percent) + '%';
+        }
+    }
+
+    function downloadStructuredDocx() {
+      if (!currentTaskId) return;
+      window.open(`http://localhost:8000/process-lecture/download/structured-docx/${currentTaskId}`, '_blank');
+    }
+
+    function downloadRawData() {
+      if (!currentTaskId) return;
+      window.open(`http://localhost:8000/process-lecture/raw/${currentTaskId}`, '_blank');
+    }
+
+    // --- ФУНКЦИИ ДЛЯ ОТДЕЛЬНЫХ ШАГОВ ПОСТОБРАБОТКИ ---
+    async function structureText() {
+      if (!currentTaskId) return;
+
+      const btn = document.getElementById('structureBtn');
+      const refineBtn = document.getElementById('refineBtn');
+      btn.disabled = true;
+      btn.textContent = 'Обработка...';
+      refineBtn.disabled = true; // Блокируем вторую кнопку на время выполнения первой
+
+      try {
+        console.log("Вызов /process-lecture/structure-text");
+        const res = await fetch('http://localhost:8000/process-lecture/structure-text', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ task_id: currentTaskId })
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Ошибка восстановления структуры");
+
+        console.log("Структуризация завершена.");
+        btn.textContent = '✅ Структура готова';
+        refineBtn.disabled = false; // Разблокируем вторую кнопку
+        refineBtn.textContent = '✨ Финальная обработка (Стиль)'; // Восстановим текст
+        // Опционально: обновить postprocessedText, если structure_text возвращает промежуточный результат
+        // document.getElementById('postprocessedText').textContent = data.structured_text;
+        // document.getElementById('postprocessedContainer').style.display = 'block';
+      } catch (err) {
+        console.error("Ошибка структуризации:", err);
+        showError('Ошибка структуризации: ' + err.message);
+        btn.disabled = false;
+        btn.textContent = '🛠️ Предварительная обработка (Структура)';
+        refineBtn.disabled = true;
+      }
+    }
+
+    async function refineText() {
+      if (!currentTaskId) return;
+
+      const btn = document.getElementById('refineBtn');
+      btn.disabled = true;
+      btn.textContent = 'Обработка...';
+
+      try {
+        console.log("Вызов /process-lecture/refine-text");
+        const res = await fetch('http://localhost:8000/process-lecture/refine-text', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ task_id: currentTaskId })
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Ошибка финальной обработки");
+
+        console.log("Финальная обработка завершена.");
+        btn.textContent = '✅ Финальная обработка готова';
+
+        // Загружаем финальный результат из задачи
+        const taskRes = await fetch(`http://localhost:8000/process-lecture/raw/${currentTaskId}`);
+        const taskData = await taskRes.json();
+        const finalProcessedText = taskData.processed_transcription;
+
+        if (finalProcessedText) {
+            document.getElementById('postprocessedText').textContent = finalProcessedText;
+            document.getElementById('postprocessedContainer').style.display = 'block';
+            console.log("Постобработанный текст отображён.");
+        } else {
+            console.warn("Предупреждение: Финальный постобработанный текст пустой.");
+        }
+
+      } catch (err) {
+        console.error("Ошибка финальной обработки:", err);
+        showError('Ошибка финальной обработки: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '✨ Финальная обработка (Стиль)';
+      }
+    }
+  </script>
+</body>
+</html>
